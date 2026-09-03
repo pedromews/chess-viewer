@@ -1,17 +1,7 @@
 const board = document.getElementById("board");
 
 const BOARD_SIZE = 8;
-
-const INITIAL_POSITION = [
-    ["bR", "bN", "bB", "bQ", "bK", "bB", "bN", "bR"],
-    ["bP", "bP", "bP", "bP", "bP", "bP", "bP", "bP"],
-    [],
-    [],
-    [],
-    [],
-    ["wP", "wP", "wP", "wP", "wP", "wP", "wP", "wP"],
-    ["wR", "wN", "wB", "wQ", "wK", "wB", "wN", "wR"]
-];
+const game = new Chess();
 
 const PIECE_NAMES = {
     bR: "Torre preta",
@@ -28,26 +18,28 @@ const PIECE_NAMES = {
     wP: "Peão branco"
 };
 
-function createBoard() {
+function createBoard(position) {
     for (let row = 0; row < BOARD_SIZE; row++) {
         for (let column = 0; column < BOARD_SIZE; column++) {
             const square = document.createElement("div");
-
             const isLightSquare = (row + column) % 2 === 0;
+            const piece = position[row][column];
+            const squareName = String.fromCharCode(97 + column) + (8 - row);
 
             square.classList.add(
                 "square",
                 isLightSquare ? "light" : "dark"
             );
-
-            const piece = INITIAL_POSITION[row][column];
+            square.id = squareName;
+            square.dataset.square = squareName;
 
             if (piece) {
                 const pieceImage = document.createElement("img");
+                const pieceCode = piece.color + piece.type.toUpperCase();
 
                 pieceImage.classList.add("piece");
-                pieceImage.src = `assets/pieces/cburnett/${piece}.svg`;
-                pieceImage.alt = PIECE_NAMES[piece];
+                pieceImage.src = `assets/pieces/cburnett/${pieceCode}.svg`;
+                pieceImage.alt = PIECE_NAMES[pieceCode];
                 pieceImage.draggable = false;
 
                 square.appendChild(pieceImage);
@@ -58,4 +50,4 @@ function createBoard() {
     }
 }
 
-createBoard();
+createBoard(game.board());
