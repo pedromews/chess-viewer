@@ -20,3 +20,10 @@ A lightweight web-based chess game viewer developed as part of a university exte
 ## Status
 
 🚧 Project under development.
+
+## Acknowledgements
+
+Chess piece SVGs are from the Cburnett chess piece set by Colin M. L. Burnett,
+obtained from the Lichess project.
+
+The Cburnett piece set is distributed under the GPLv2+ license.

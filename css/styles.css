@@ -45,3 +45,11 @@ body {
 .square.dark {
     background: #b58863;
 }
+
+.piece {
+    display: block;
+    width: 88%;
+    height: 88%;
+    object-fit: contain;
+    user-select: none;
+}
