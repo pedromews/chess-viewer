@@ -1,8 +1,14 @@
 const board = document.getElementById("board");
+const firstMoveButton = document.getElementById("first-move");
+const previousMoveButton = document.getElementById("previous-move");
+const nextMoveButton = document.getElementById("next-move");
+const lastMoveButton = document.getElementById("last-move");
+const moveCounter = document.getElementById("move-counter");
 
 const BOARD_SIZE = 8;
 const game = new Chess();
 let gameMoves = [];
+let currentMoveIndex = 0;
 
 const PIECE_NAMES = {
     bR: "Torre preta",
@@ -19,7 +25,9 @@ const PIECE_NAMES = {
     wP: "Peão branco"
 };
 
-function createBoard(position) {
+function renderBoard(position) {
+    board.textContent = "";
+
     for (let row = 0; row < BOARD_SIZE; row++) {
         for (let column = 0; column < BOARD_SIZE; column++) {
             const square = document.createElement("div");
@@ -51,6 +59,34 @@ function createBoard(position) {
     }
 }
 
+function updateNavigation() {
+    const isAtStart = currentMoveIndex === 0;
+    const isAtEnd = currentMoveIndex === gameMoves.length;
+
+    firstMoveButton.disabled = isAtStart;
+    previousMoveButton.disabled = isAtStart;
+    nextMoveButton.disabled = isAtEnd;
+    lastMoveButton.disabled = isAtEnd;
+    moveCounter.textContent = `${currentMoveIndex} / ${gameMoves.length}`;
+}
+
+function goToMove(targetIndex) {
+    const nextIndex = Math.max(0, Math.min(targetIndex, gameMoves.length));
+
+    while (currentMoveIndex > nextIndex) {
+        game.undo();
+        currentMoveIndex--;
+    }
+
+    while (currentMoveIndex < nextIndex) {
+        game.move(gameMoves[currentMoveIndex]);
+        currentMoveIndex++;
+    }
+
+    renderBoard(game.board());
+    updateNavigation();
+}
+
 function loadExampleGame() {
     const request = new XMLHttpRequest();
 
@@ -62,11 +98,30 @@ function loadExampleGame() {
             if (loaded) {
                 gameMoves = game.history({ verbose: true });
                 game.reset();
+                currentMoveIndex = 0;
+                updateNavigation();
             }
         }
     };
     request.send();
 }
 
-createBoard(game.board());
+firstMoveButton.addEventListener("click", function () {
+    goToMove(0);
+});
+
+previousMoveButton.addEventListener("click", function () {
+    goToMove(currentMoveIndex - 1);
+});
+
+nextMoveButton.addEventListener("click", function () {
+    goToMove(currentMoveIndex + 1);
+});
+
+lastMoveButton.addEventListener("click", function () {
+    goToMove(gameMoves.length);
+});
+
+renderBoard(game.board());
+updateNavigation();
 loadExampleGame();
