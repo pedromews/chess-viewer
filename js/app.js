@@ -2,6 +2,7 @@ const board = document.getElementById("board");
 
 const BOARD_SIZE = 8;
 const game = new Chess();
+let gameMoves = [];
 
 const PIECE_NAMES = {
     bR: "Torre preta",
@@ -50,4 +51,22 @@ function createBoard(position) {
     }
 }
 
+function loadExampleGame() {
+    const request = new XMLHttpRequest();
+
+    request.open("GET", "examples/example-match.pgn");
+    request.onload = function () {
+        if (request.status >= 200 && request.status < 300) {
+            const loaded = game.load_pgn(request.responseText);
+
+            if (loaded) {
+                gameMoves = game.history({ verbose: true });
+                game.reset();
+            }
+        }
+    };
+    request.send();
+}
+
 createBoard(game.board());
+loadExampleGame();
