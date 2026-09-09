@@ -21,8 +21,17 @@ body {
     margin-top: 0;
 }
 
+.viewer {
+    width: min(96vw, 1000px);
+
+    display: grid;
+    grid-template-columns: minmax(0, 600px) minmax(260px, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
 .board {
-    width: min(90vw, 600px);
+    width: 100%;
     aspect-ratio: 1 / 1;
 
     display: grid;
@@ -55,7 +64,7 @@ body {
 }
 
 .navigation {
-    width: min(90vw, 600px);
+    width: 100%;
     margin-top: 16px;
 
     display: grid;
@@ -88,4 +97,78 @@ body {
     min-width: 72px;
     text-align: center;
     font-variant-numeric: tabular-nums;
+}
+
+.game-panel {
+    min-height: 240px;
+    max-height: min(600px, calc(100vh - 100px));
+    overflow: auto;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.panel-section {
+    padding: 20px;
+}
+
+.panel-section h2 {
+    margin: 0 0 16px;
+    font-size: 20px;
+}
+
+.move-list {
+    display: grid;
+    gap: 4px;
+}
+
+.move-row {
+    display: grid;
+    grid-template-columns: 36px repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    align-items: center;
+}
+
+.move-number {
+    color: #666;
+    font-size: 14px;
+    text-align: right;
+}
+
+.move-button {
+    min-height: 40px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: #222;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.move-button:hover,
+.move-button:focus-visible {
+    background: #eee;
+}
+
+.move-button.current {
+    background: #b58863;
+    color: #fff;
+    font-weight: bold;
+}
+
+@media (max-width: 780px) {
+    .app {
+        padding: 16px;
+    }
+
+    .viewer {
+        width: min(94vw, 600px);
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .game-panel {
+        max-height: none;
+    }
 }

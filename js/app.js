@@ -4,11 +4,13 @@ const previousMoveButton = document.getElementById("previous-move");
 const nextMoveButton = document.getElementById("next-move");
 const lastMoveButton = document.getElementById("last-move");
 const moveCounter = document.getElementById("move-counter");
+const moveList = document.getElementById("move-list");
 
 const BOARD_SIZE = 8;
 const game = new Chess();
 let gameMoves = [];
 let currentMoveIndex = 0;
+let moveButtons = [];
 
 const PIECE_NAMES = {
     bR: "Torre preta",
@@ -68,6 +70,13 @@ function updateNavigation() {
     nextMoveButton.disabled = isAtEnd;
     lastMoveButton.disabled = isAtEnd;
     moveCounter.textContent = `${currentMoveIndex} / ${gameMoves.length}`;
+
+    for (let index = 0; index < moveButtons.length; index++) {
+        const isCurrent = index + 1 === currentMoveIndex;
+
+        moveButtons[index].classList.toggle("current", isCurrent);
+        moveButtons[index].setAttribute("aria-current", isCurrent ? "step" : "false");
+    }
 }
 
 function goToMove(targetIndex) {
@@ -87,6 +96,47 @@ function goToMove(targetIndex) {
     updateNavigation();
 }
 
+function renderMoveList() {
+    moveList.textContent = "";
+    moveButtons = [];
+
+    for (let index = 0; index < gameMoves.length; index += 2) {
+        const row = document.createElement("div");
+        const moveNumber = document.createElement("span");
+
+        row.classList.add("move-row");
+        moveNumber.classList.add("move-number");
+        moveNumber.textContent = `${index / 2 + 1}.`;
+        row.appendChild(moveNumber);
+
+        for (let offset = 0; offset < 2; offset++) {
+            const moveIndex = index + offset;
+            const move = gameMoves[moveIndex];
+
+            if (move) {
+                const button = document.createElement("button");
+                const colorName = offset === 0 ? "brancas" : "pretas";
+
+                button.classList.add("move-button");
+                button.type = "button";
+                button.textContent = move.san;
+                button.setAttribute(
+                    "aria-label",
+                    `Lance ${index / 2 + 1} das ${colorName}: ${move.san}`
+                );
+                button.addEventListener("click", function () {
+                    goToMove(moveIndex + 1);
+                });
+
+                moveButtons.push(button);
+                row.appendChild(button);
+            }
+        }
+
+        moveList.appendChild(row);
+    }
+}
+
 function loadExampleGame() {
     const request = new XMLHttpRequest();
 
@@ -99,6 +149,7 @@ function loadExampleGame() {
                 gameMoves = game.history({ verbose: true });
                 game.reset();
                 currentMoveIndex = 0;
+                renderMoveList();
                 updateNavigation();
             }
         }
