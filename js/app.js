@@ -5,12 +5,14 @@ const nextMoveButton = document.getElementById("next-move");
 const lastMoveButton = document.getElementById("last-move");
 const moveCounter = document.getElementById("move-counter");
 const moveList = document.getElementById("move-list");
+const commentText = document.getElementById("comment-text");
 
 const BOARD_SIZE = 8;
 const game = new Chess();
 let gameMoves = [];
 let currentMoveIndex = 0;
 let moveButtons = [];
+let gameComments = {};
 
 const PIECE_NAMES = {
     bR: "Torre preta",
@@ -77,6 +79,8 @@ function updateNavigation() {
         moveButtons[index].classList.toggle("current", isCurrent);
         moveButtons[index].setAttribute("aria-current", isCurrent ? "step" : "false");
     }
+
+    commentText.textContent = gameComments[game.fen()] || "";
 }
 
 function goToMove(targetIndex) {
@@ -146,6 +150,13 @@ function loadExampleGame() {
             const loaded = game.load_pgn(request.responseText);
 
             if (loaded) {
+                const comments = game.get_comments();
+
+                gameComments = {};
+                for (let index = 0; index < comments.length; index++) {
+                    gameComments[comments[index].fen] = comments[index].comment;
+                }
+
                 gameMoves = game.history({ verbose: true });
                 game.reset();
                 currentMoveIndex = 0;

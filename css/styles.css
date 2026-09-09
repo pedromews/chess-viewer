@@ -157,6 +157,17 @@ body {
     font-weight: bold;
 }
 
+.comment-section {
+    border-top: 1px solid #ddd;
+}
+
+.comment {
+    min-height: 100px;
+    margin: 0;
+    line-height: 1.5;
+    white-space: pre-wrap;
+}
+
 @media (max-width: 780px) {
     .app {
         padding: 16px;
