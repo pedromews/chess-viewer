@@ -6,9 +6,11 @@ const lastMoveButton = document.getElementById("last-move");
 const moveCounter = document.getElementById("move-counter");
 const moveList = document.getElementById("move-list");
 const commentText = document.getElementById("comment-text");
+const gameFileInput = document.getElementById("game-file");
+const fileStatus = document.getElementById("file-status");
 
 const BOARD_SIZE = 8;
-const game = new Chess();
+let game = new Chess();
 let gameMoves = [];
 let currentMoveIndex = 0;
 let moveButtons = [];
@@ -141,32 +143,73 @@ function renderMoveList() {
     }
 }
 
+function loadGame(pgnText) {
+    const loadedGame = new Chess();
+    const loaded = loadedGame.load_pgn(pgnText);
+
+    if (!loaded) {
+        return false;
+    }
+
+    const comments = loadedGame.get_comments();
+
+    gameComments = {};
+    for (let index = 0; index < comments.length; index++) {
+        gameComments[comments[index].fen] = comments[index].comment;
+    }
+
+    gameMoves = loadedGame.history({ verbose: true });
+    while (loadedGame.undo()) {
+        // Return to the initial position defined by the PGN, including custom FENs.
+    }
+
+    game = loadedGame;
+    currentMoveIndex = 0;
+    renderMoveList();
+    renderBoard(game.board());
+    updateNavigation();
+
+    return true;
+}
+
+function showFileStatus(message, isError) {
+    fileStatus.textContent = message;
+    fileStatus.classList.toggle("error", isError);
+}
+
 function loadExampleGame() {
     const request = new XMLHttpRequest();
 
     request.open("GET", "examples/example-match.pgn");
     request.onload = function () {
         if (request.status >= 200 && request.status < 300) {
-            const loaded = game.load_pgn(request.responseText);
-
-            if (loaded) {
-                const comments = game.get_comments();
-
-                gameComments = {};
-                for (let index = 0; index < comments.length; index++) {
-                    gameComments[comments[index].fen] = comments[index].comment;
-                }
-
-                gameMoves = game.history({ verbose: true });
-                game.reset();
-                currentMoveIndex = 0;
-                renderMoveList();
-                updateNavigation();
-            }
+            loadGame(request.responseText);
         }
     };
     request.send();
 }
+
+gameFileInput.addEventListener("change", function () {
+    const file = gameFileInput.files[0];
+
+    if (!file) {
+        return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = function () {
+        if (loadGame(reader.result)) {
+            showFileStatus(file.name, false);
+        } else {
+            showFileStatus("Não foi possível carregar esta partida.", true);
+        }
+    };
+    reader.onerror = function () {
+        showFileStatus("Não foi possível ler este arquivo.", true);
+    };
+    reader.readAsText(file);
+});
 
 firstMoveButton.addEventListener("click", function () {
     goToMove(0);

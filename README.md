@@ -21,6 +21,13 @@ A lightweight web-based chess game viewer developed as part of a university exte
 
 🚧 Project under development.
 
+## Planned improvements
+
+- Load local `.pgn` and `.txt` games, including comments and custom starting positions via PGN `SetUp` and `FEN` headers
+- Add automatic playback with adjustable speed
+- Animate piece movement between positions
+- Keep all runtime assets local and optimize for older phones and tablets
+
 ## Acknowledgements
 
 Chess piece SVGs are from the Cburnett chess piece set by Colin M. L. Burnett,

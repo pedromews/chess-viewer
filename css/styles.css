@@ -117,6 +117,47 @@ body {
     font-size: 20px;
 }
 
+.panel-section + .panel-section {
+    border-top: 1px solid #ddd;
+}
+
+.file-label {
+    display: inline-flex;
+    min-height: 44px;
+    padding: 0 16px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #333;
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+}
+
+.file-label:hover,
+.file-input:focus + .file-label {
+    background: #eee;
+}
+
+.file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+}
+
+.file-status {
+    min-height: 24px;
+    margin: 10px 0 0;
+    color: #555;
+    line-height: 1.5;
+}
+
+.file-status.error {
+    color: #a12622;
+}
+
 .move-list {
     display: grid;
     gap: 4px;
@@ -155,10 +196,6 @@ body {
     background: #b58863;
     color: #fff;
     font-weight: bold;
-}
-
-.comment-section {
-    border-top: 1px solid #ddd;
 }
 
 .comment {

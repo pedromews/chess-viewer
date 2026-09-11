@@ -27,8 +27,21 @@
             </section>
 
             <aside class="game-panel">
+                <section class="panel-section load-section" aria-labelledby="load-title">
+                    <h2 id="load-title">Carregar partida</h2>
+                    <input
+                        class="file-input"
+                        id="game-file"
+                        type="file"
+                        accept=".pgn,.txt,text/plain,application/x-chess-pgn"
+                        aria-describedby="file-status"
+                    >
+                    <label class="file-label" for="game-file">Escolher arquivo</label>
+                    <p class="file-status" id="file-status" role="status"></p>
+                </section>
+
                 <section class="panel-section" aria-labelledby="moves-title">
-                    <h2 id="moves-title">Jogadas</h2>
+                    <h2 id="moves-title">Partida</h2>
                     <div class="move-list" id="move-list"></div>
                 </section>
 
