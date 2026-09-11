@@ -177,6 +177,17 @@ function showFileStatus(message, isError) {
     fileStatus.classList.toggle("error", isError);
 }
 
+function showFileError(message) {
+    showFileStatus(message, true);
+    window.alert(message);
+}
+
+function countGames(pgnText) {
+    const eventHeaders = pgnText.match(/^\s*\[Event\s+"/gm);
+
+    return eventHeaders ? eventHeaders.length : 0;
+}
+
 function loadExampleGame() {
     const request = new XMLHttpRequest();
 
@@ -199,14 +210,23 @@ gameFileInput.addEventListener("change", function () {
     const reader = new FileReader();
 
     reader.onload = function () {
-        if (loadGame(reader.result)) {
+        if (countGames(reader.result) > 1) {
+            showFileError(
+                "Este arquivo contém várias partidas. Selecione um arquivo com apenas uma partida."
+            );
+            gameFileInput.value = "";
+        } else if (loadGame(reader.result)) {
             showFileStatus(file.name, false);
         } else {
-            showFileStatus("Não foi possível carregar esta partida.", true);
+            showFileError(
+                "O arquivo não contém uma partida PGN válida. Verifique o conteúdo e tente novamente."
+            );
+            gameFileInput.value = "";
         }
     };
     reader.onerror = function () {
-        showFileStatus("Não foi possível ler este arquivo.", true);
+        showFileError("Não foi possível ler este arquivo.");
+        gameFileInput.value = "";
     };
     reader.readAsText(file);
 });
