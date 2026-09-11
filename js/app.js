@@ -212,20 +212,20 @@ gameFileInput.addEventListener("change", function () {
     reader.onload = function () {
         if (countGames(reader.result) > 1) {
             showFileError(
-                "Este arquivo contém várias partidas. Selecione um arquivo com apenas uma partida."
+                `${file.name}: o arquivo contém várias partidas. Selecione um arquivo com apenas uma partida.`
             );
             gameFileInput.value = "";
         } else if (loadGame(reader.result)) {
-            showFileStatus(file.name, false);
+            showFileStatus(`Arquivo carregado: ${file.name}`, false);
         } else {
             showFileError(
-                "O arquivo não contém uma partida PGN válida. Verifique o conteúdo e tente novamente."
+                `${file.name}: o arquivo não contém uma partida PGN válida. Verifique o conteúdo e tente novamente.`
             );
             gameFileInput.value = "";
         }
     };
     reader.onerror = function () {
-        showFileError("Não foi possível ler este arquivo.");
+        showFileError(`${file.name}: não foi possível ler este arquivo.`);
         gameFileInput.value = "";
     };
     reader.readAsText(file);
