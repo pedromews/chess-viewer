@@ -8,11 +8,16 @@ const moveList = document.getElementById("move-list");
 const commentText = document.getElementById("comment-text");
 const gameFileInput = document.getElementById("game-file");
 const fileStatus = document.getElementById("file-status");
+const previousPageButton = document.getElementById("previous-page");
+const nextPageButton = document.getElementById("next-page");
+const pageCounter = document.getElementById("page-counter");
 
 const BOARD_SIZE = 8;
+const MOVES_PER_PAGE = 6;
 let game = new Chess();
 let gameMoves = [];
 let currentMoveIndex = 0;
+let currentMovePage = 0;
 let moveButtons = [];
 let gameComments = {};
 
@@ -75,14 +80,27 @@ function updateNavigation() {
     lastMoveButton.disabled = isAtEnd;
     moveCounter.textContent = `${currentMoveIndex} / ${gameMoves.length}`;
 
+    const selectedPage = Math.floor(
+        Math.max(currentMoveIndex - 1, 0) / (MOVES_PER_PAGE * 2)
+    );
+
+    if (selectedPage !== currentMovePage) {
+        currentMovePage = selectedPage;
+        renderMoveList();
+    }
+
+    updateMoveSelection();
+    commentText.textContent = gameComments[game.fen()] || "";
+}
+
+function updateMoveSelection() {
     for (let index = 0; index < moveButtons.length; index++) {
-        const isCurrent = index + 1 === currentMoveIndex;
+        const moveIndex = Number(moveButtons[index].dataset.moveIndex);
+        const isCurrent = moveIndex === currentMoveIndex;
 
         moveButtons[index].classList.toggle("current", isCurrent);
         moveButtons[index].setAttribute("aria-current", isCurrent ? "step" : "false");
     }
-
-    commentText.textContent = gameComments[game.fen()] || "";
 }
 
 function goToMove(targetIndex) {
@@ -106,7 +124,13 @@ function renderMoveList() {
     moveList.textContent = "";
     moveButtons = [];
 
-    for (let index = 0; index < gameMoves.length; index += 2) {
+    const firstMove = currentMovePage * MOVES_PER_PAGE * 2;
+    const lastMove = Math.min(
+        firstMove + MOVES_PER_PAGE * 2,
+        gameMoves.length
+    );
+
+    for (let index = firstMove; index < lastMove; index += 2) {
         const row = document.createElement("div");
         const moveNumber = document.createElement("span");
 
@@ -126,6 +150,7 @@ function renderMoveList() {
                 button.classList.add("move-button");
                 button.type = "button";
                 button.textContent = move.san;
+                button.dataset.moveIndex = String(moveIndex + 1);
                 button.setAttribute(
                     "aria-label",
                     `Lance ${index / 2 + 1} das ${colorName}: ${move.san}`
@@ -141,6 +166,30 @@ function renderMoveList() {
 
         moveList.appendChild(row);
     }
+
+    updateMovePagination();
+    updateMoveSelection();
+}
+
+function updateMovePagination() {
+    const pageCount = Math.max(
+        1,
+        Math.ceil(gameMoves.length / (MOVES_PER_PAGE * 2))
+    );
+
+    previousPageButton.disabled = currentMovePage === 0;
+    nextPageButton.disabled = currentMovePage === pageCount - 1;
+    pageCounter.textContent = `${currentMovePage + 1} / ${pageCount}`;
+}
+
+function showMovePage(pageIndex) {
+    const pageCount = Math.max(
+        1,
+        Math.ceil(gameMoves.length / (MOVES_PER_PAGE * 2))
+    );
+
+    currentMovePage = Math.max(0, Math.min(pageIndex, pageCount - 1));
+    renderMoveList();
 }
 
 function loadGame(pgnText) {
@@ -165,6 +214,7 @@ function loadGame(pgnText) {
 
     game = loadedGame;
     currentMoveIndex = 0;
+    currentMovePage = 0;
     renderMoveList();
     renderBoard(game.board());
     updateNavigation();
@@ -245,6 +295,14 @@ nextMoveButton.addEventListener("click", function () {
 
 lastMoveButton.addEventListener("click", function () {
     goToMove(gameMoves.length);
+});
+
+previousPageButton.addEventListener("click", function () {
+    showMovePage(currentMovePage - 1);
+});
+
+nextPageButton.addEventListener("click", function () {
+    showMovePage(currentMovePage + 1);
 });
 
 renderBoard(game.board());

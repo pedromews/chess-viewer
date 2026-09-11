@@ -40,9 +40,14 @@
                     <p class="file-status" id="file-status" role="status"></p>
                 </section>
 
-                <section class="panel-section" aria-labelledby="moves-title">
+                <section class="panel-section match-section" aria-labelledby="moves-title">
                     <h2 id="moves-title">Partida</h2>
                     <div class="move-list" id="move-list"></div>
+                    <nav class="move-pagination" aria-label="Páginas da partida">
+                        <button id="previous-page" type="button" aria-label="Página anterior" disabled>&#x25C0;</button>
+                        <output id="page-counter" aria-live="polite">1 / 1</output>
+                        <button id="next-page" type="button" aria-label="Próxima página" disabled>&#x25B6;</button>
+                    </nav>
                 </section>
 
                 <section class="panel-section comment-section" aria-labelledby="comment-title">
