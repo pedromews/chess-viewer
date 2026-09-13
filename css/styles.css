@@ -152,13 +152,23 @@ body {
 
 .file-status {
     min-height: 24px;
-    margin: 10px 0 0;
+    margin: 4px 0 0;
     color: #555;
     line-height: 1.5;
 }
 
 .file-status.error {
     color: #a12622;
+}
+
+.selected-file {
+    min-height: 24px;
+    margin: 10px 0 0;
+    overflow: hidden;
+    color: #555;
+    line-height: 1.5;
+    text-overflow: clip;
+    white-space: nowrap;
 }
 
 .match-section {
@@ -170,9 +180,15 @@ body {
 }
 
 .move-list {
+    min-height: 120px;
+    padding-right: 6px;
+    overflow-y: auto;
+
     display: grid;
     flex: 1 1 auto;
     gap: 4px;
+    align-content: start;
+    scrollbar-gutter: stable;
 }
 
 .move-row {
@@ -210,45 +226,20 @@ body {
     font-weight: bold;
 }
 
-.move-pagination {
-    margin-top: 12px;
+.comment-section {
+    min-height: 0;
 
-    display: grid;
-    grid-template-columns: 44px 1fr 44px;
-    gap: 8px;
-    align-items: center;
-}
-
-.move-pagination button {
-    min-height: 40px;
-    border: 1px solid #bbb;
-    border-radius: 5px;
-    background: #fff;
-    color: #222;
-    cursor: pointer;
-}
-
-.move-pagination button:hover:not(:disabled),
-.move-pagination button:focus-visible {
-    background: #eee;
-}
-
-.move-pagination button:disabled {
-    cursor: default;
-    opacity: 0.4;
-}
-
-.move-pagination output {
-    text-align: center;
-    font-size: 14px;
-    font-variant-numeric: tabular-nums;
+    display: flex;
+    flex: 0 0 170px;
+    flex-direction: column;
 }
 
 .comment {
-    min-height: 100px;
-    max-height: 140px;
+    min-height: 0;
     margin: 0;
     overflow: auto;
+
+    flex: 1 1 auto;
     line-height: 1.5;
     white-space: pre-wrap;
 }
@@ -273,8 +264,16 @@ body {
         display: block;
     }
 
+    .move-list {
+        max-height: 320px;
+    }
+
+    .comment-section {
+        display: flex;
+        flex-basis: 180px;
+    }
+
     .comment {
-        max-height: none;
-        overflow: visible;
+        max-height: 130px;
     }
 }

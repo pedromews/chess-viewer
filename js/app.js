@@ -8,16 +8,12 @@ const moveList = document.getElementById("move-list");
 const commentText = document.getElementById("comment-text");
 const gameFileInput = document.getElementById("game-file");
 const fileStatus = document.getElementById("file-status");
-const previousPageButton = document.getElementById("previous-page");
-const nextPageButton = document.getElementById("next-page");
-const pageCounter = document.getElementById("page-counter");
+const selectedFile = document.getElementById("selected-file");
 
 const BOARD_SIZE = 8;
-const MOVES_PER_PAGE = 6;
 let game = new Chess();
 let gameMoves = [];
 let currentMoveIndex = 0;
-let currentMovePage = 0;
 let moveButtons = [];
 let gameComments = {};
 
@@ -80,15 +76,6 @@ function updateNavigation() {
     lastMoveButton.disabled = isAtEnd;
     moveCounter.textContent = `${currentMoveIndex} / ${gameMoves.length}`;
 
-    const selectedPage = Math.floor(
-        Math.max(currentMoveIndex - 1, 0) / (MOVES_PER_PAGE * 2)
-    );
-
-    if (selectedPage !== currentMovePage) {
-        currentMovePage = selectedPage;
-        renderMoveList();
-    }
-
     updateMoveSelection();
     commentText.textContent = gameComments[game.fen()] || "";
 }
@@ -100,6 +87,23 @@ function updateMoveSelection() {
 
         moveButtons[index].classList.toggle("current", isCurrent);
         moveButtons[index].setAttribute("aria-current", isCurrent ? "step" : "false");
+
+        if (isCurrent) {
+            keepMoveVisible(moveButtons[index]);
+        }
+    }
+}
+
+function keepMoveVisible(moveButton) {
+    const buttonTop = moveButton.offsetTop;
+    const buttonBottom = buttonTop + moveButton.offsetHeight;
+    const visibleTop = moveList.scrollTop;
+    const visibleBottom = visibleTop + moveList.clientHeight;
+
+    if (buttonTop < visibleTop) {
+        moveList.scrollTop = buttonTop;
+    } else if (buttonBottom > visibleBottom) {
+        moveList.scrollTop = buttonBottom - moveList.clientHeight;
     }
 }
 
@@ -124,13 +128,7 @@ function renderMoveList() {
     moveList.textContent = "";
     moveButtons = [];
 
-    const firstMove = currentMovePage * MOVES_PER_PAGE * 2;
-    const lastMove = Math.min(
-        firstMove + MOVES_PER_PAGE * 2,
-        gameMoves.length
-    );
-
-    for (let index = firstMove; index < lastMove; index += 2) {
+    for (let index = 0; index < gameMoves.length; index += 2) {
         const row = document.createElement("div");
         const moveNumber = document.createElement("span");
 
@@ -167,29 +165,7 @@ function renderMoveList() {
         moveList.appendChild(row);
     }
 
-    updateMovePagination();
     updateMoveSelection();
-}
-
-function updateMovePagination() {
-    const pageCount = Math.max(
-        1,
-        Math.ceil(gameMoves.length / (MOVES_PER_PAGE * 2))
-    );
-
-    previousPageButton.disabled = currentMovePage === 0;
-    nextPageButton.disabled = currentMovePage === pageCount - 1;
-    pageCounter.textContent = `${currentMovePage + 1} / ${pageCount}`;
-}
-
-function showMovePage(pageIndex) {
-    const pageCount = Math.max(
-        1,
-        Math.ceil(gameMoves.length / (MOVES_PER_PAGE * 2))
-    );
-
-    currentMovePage = Math.max(0, Math.min(pageIndex, pageCount - 1));
-    renderMoveList();
 }
 
 function loadGame(pgnText) {
@@ -214,7 +190,6 @@ function loadGame(pgnText) {
 
     game = loadedGame;
     currentMoveIndex = 0;
-    currentMovePage = 0;
     renderMoveList();
     renderBoard(game.board());
     updateNavigation();
@@ -227,8 +202,27 @@ function showFileStatus(message, isError) {
     fileStatus.classList.toggle("error", isError);
 }
 
-function showFileError(message) {
-    showFileStatus(message, true);
+function shortenFileName(fileName) {
+    const maximumLength = 54;
+    const endingLength = 15;
+
+    if (fileName.length <= maximumLength) {
+        return fileName;
+    }
+
+    const beginningLength = maximumLength - endingLength - 3;
+
+    return fileName.slice(0, beginningLength) + "..." + fileName.slice(-endingLength);
+}
+
+function showSelectedFile(fileName) {
+    selectedFile.textContent = shortenFileName(fileName);
+    selectedFile.title = fileName;
+    selectedFile.setAttribute("aria-label", `Arquivo selecionado: ${fileName}`);
+}
+
+function showFileError(message, statusMessage) {
+    showFileStatus(statusMessage || message, true);
     window.alert(message);
 }
 
@@ -257,25 +251,32 @@ gameFileInput.addEventListener("change", function () {
         return;
     }
 
+    showSelectedFile(file.name);
+
     const reader = new FileReader();
 
     reader.onload = function () {
         if (countGames(reader.result) > 1) {
             showFileError(
-                `${file.name}: o arquivo contém várias partidas. Selecione um arquivo com apenas uma partida.`
+                `${file.name}: o arquivo contém várias partidas. Selecione um arquivo com apenas uma partida.`,
+                "O arquivo contém várias partidas."
             );
             gameFileInput.value = "";
         } else if (loadGame(reader.result)) {
-            showFileStatus(`Arquivo carregado: ${file.name}`, false);
+            showFileStatus("Arquivo carregado.", false);
         } else {
             showFileError(
-                `${file.name}: o arquivo não contém uma partida PGN válida. Verifique o conteúdo e tente novamente.`
+                `${file.name}: o arquivo não contém uma partida PGN válida. Verifique o conteúdo e tente novamente.`,
+                "O arquivo não contém uma partida PGN válida."
             );
             gameFileInput.value = "";
         }
     };
     reader.onerror = function () {
-        showFileError(`${file.name}: não foi possível ler este arquivo.`);
+        showFileError(
+            `${file.name}: não foi possível ler este arquivo.`,
+            "Não foi possível ler este arquivo."
+        );
         gameFileInput.value = "";
     };
     reader.readAsText(file);
@@ -295,14 +296,6 @@ nextMoveButton.addEventListener("click", function () {
 
 lastMoveButton.addEventListener("click", function () {
     goToMove(gameMoves.length);
-});
-
-previousPageButton.addEventListener("click", function () {
-    showMovePage(currentMovePage - 1);
-});
-
-nextPageButton.addEventListener("click", function () {
-    showMovePage(currentMovePage + 1);
 });
 
 renderBoard(game.board());
