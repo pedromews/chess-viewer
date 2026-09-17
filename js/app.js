@@ -104,15 +104,13 @@ function updateMoveSelection() {
 }
 
 function keepMoveVisible(moveButton) {
-    const buttonTop = moveButton.offsetTop;
-    const buttonBottom = buttonTop + moveButton.offsetHeight;
-    const visibleTop = moveList.scrollTop;
-    const visibleBottom = visibleTop + moveList.clientHeight;
+    const listBounds = moveList.getBoundingClientRect();
+    const buttonBounds = moveButton.getBoundingClientRect();
 
-    if (buttonTop < visibleTop) {
-        moveList.scrollTop = buttonTop;
-    } else if (buttonBottom > visibleBottom) {
-        moveList.scrollTop = buttonBottom - moveList.clientHeight;
+    if (buttonBounds.top < listBounds.top) {
+        moveList.scrollTop -= listBounds.top - buttonBounds.top;
+    } else if (buttonBounds.bottom > listBounds.bottom) {
+        moveList.scrollTop += buttonBounds.bottom - listBounds.bottom;
     }
 }
 
