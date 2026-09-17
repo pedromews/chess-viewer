@@ -209,21 +209,37 @@ function showFileStatus(message, isError) {
     fileStatus.classList.toggle("error", isError);
 }
 
-function shortenFileName(fileName) {
-    const maximumLength = 54;
+function splitFileName(fileName) {
+    const splitThreshold = 40;
     const endingLength = 15;
 
-    if (fileName.length <= maximumLength) {
-        return fileName;
+    if (fileName.length <= splitThreshold) {
+        return { start: fileName, end: "" };
     }
 
-    const beginningLength = maximumLength - endingLength - 3;
-
-    return fileName.slice(0, beginningLength) + "..." + fileName.slice(-endingLength);
+    return {
+        start: fileName.slice(0, -endingLength),
+        end: fileName.slice(-endingLength)
+    };
 }
 
 function showSelectedFile(fileName) {
-    selectedFile.textContent = shortenFileName(fileName);
+    const fileNameParts = splitFileName(fileName);
+    const fileNameStart = document.createElement("span");
+
+    selectedFile.textContent = "";
+    fileNameStart.classList.add("selected-file-start");
+    fileNameStart.textContent = fileNameParts.start;
+    selectedFile.appendChild(fileNameStart);
+
+    if (fileNameParts.end) {
+        const fileNameEnd = document.createElement("span");
+
+        fileNameEnd.classList.add("selected-file-end");
+        fileNameEnd.textContent = fileNameParts.end;
+        selectedFile.appendChild(fileNameEnd);
+    }
+
     selectedFile.title = fileName;
     selectedFile.setAttribute("aria-label", `Arquivo selecionado: ${fileName}`);
 }

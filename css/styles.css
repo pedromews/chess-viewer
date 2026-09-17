@@ -164,11 +164,24 @@ body {
 .selected-file {
     min-height: 24px;
     margin: 10px 0 0;
-    overflow: hidden;
     color: #555;
     line-height: 1.5;
-    text-overflow: clip;
+
+    display: flex;
+    min-width: 0;
+}
+
+.selected-file-start {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.selected-file-end {
+    white-space: nowrap;
+
+    flex: 0 0 auto;
 }
 
 .match-section {
