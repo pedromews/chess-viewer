@@ -112,6 +112,7 @@ body {
 }
 
 .panel-section {
+    min-width: 0;
     padding: 20px;
 }
 
@@ -162,8 +163,11 @@ body {
 }
 
 .selected-file {
+    width: 100%;
+    max-width: 100%;
     min-height: 24px;
     margin: 10px 0 0;
+    overflow: hidden;
     color: #555;
     line-height: 1.5;
 
@@ -176,6 +180,8 @@ body {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+
+    flex: 1 1 0;
 }
 
 .selected-file-end {
