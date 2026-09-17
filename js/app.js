@@ -9,6 +9,7 @@ const commentText = document.getElementById("comment-text");
 const gameFileInput = document.getElementById("game-file");
 const fileStatus = document.getElementById("file-status");
 const selectedFile = document.getElementById("selected-file");
+const gamePanel = document.getElementById("game-panel");
 
 const BOARD_SIZE = 8;
 let game = new Chess();
@@ -64,6 +65,14 @@ function renderBoard(position) {
             board.appendChild(square);
         }
     }
+}
+
+function syncGamePanelHeight() {
+    const viewportWidth = window.innerWidth || document.documentElement.clientWidth;
+
+    gamePanel.style.height = viewportWidth <= 780
+        ? "auto"
+        : `${board.offsetWidth}px`;
 }
 
 function updateNavigation() {
@@ -298,6 +307,9 @@ lastMoveButton.addEventListener("click", function () {
     goToMove(gameMoves.length);
 });
 
+window.addEventListener("resize", syncGamePanelHeight);
+
 renderBoard(game.board());
+syncGamePanelHeight();
 updateNavigation();
 loadExampleGame();
