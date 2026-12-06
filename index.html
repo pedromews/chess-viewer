@@ -24,6 +24,20 @@
                     <button id="next-move" type="button" aria-label="Avançar um lance" disabled>&#x25B6;</button>
                     <button id="last-move" type="button" aria-label="Ir para o final" disabled>&#x23ED;</button>
                 </nav>
+
+                <div class="playback" aria-label="Reprodução automática">
+                    <button id="playback-toggle" type="button" disabled>
+                        <span aria-hidden="true">&#x25B6;</span> Reproduzir
+                    </button>
+
+                    <label for="playback-speed">Velocidade</label>
+                    <select id="playback-speed">
+                        <option value="2000">0,5x</option>
+                        <option value="1000" selected>1x</option>
+                        <option value="667">1,5x</option>
+                        <option value="500">2x</option>
+                    </select>
+                </div>
             </section>
 
             <aside class="game-panel" id="game-panel">

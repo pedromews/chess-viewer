@@ -6,6 +6,8 @@ A lightweight web-based chess game viewer developed as part of a university exte
 
 - Load chess games in PGN format
 - Navigate through moves
+- Play moves automatically with adjustable speed
+- Animate piece movement when moving forward or backward
 - Display move comments
 - Responsive interface
 - Support for older mobile devices and tablets
@@ -23,10 +25,7 @@ A lightweight web-based chess game viewer developed as part of a university exte
 
 ## Planned improvements
 
-- Load local `.pgn` and `.txt` games, including comments and custom starting positions via PGN `SetUp` and `FEN` headers
-- Add automatic playback with adjustable speed
-- Animate piece movement between positions
-- Keep all runtime assets local and optimize for older phones and tablets
+- Test and optimize the interface for older phones, tablets, and browsers
 
 ## Acknowledgements
 

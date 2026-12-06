@@ -10,6 +10,8 @@ const gameFileInput = document.getElementById("game-file");
 const fileStatus = document.getElementById("file-status");
 const selectedFile = document.getElementById("selected-file");
 const gamePanel = document.getElementById("game-panel");
+const playbackToggle = document.getElementById("playback-toggle");
+const playbackSpeed = document.getElementById("playback-speed");
 
 const BOARD_SIZE = 8;
 let game = new Chess();
@@ -17,6 +19,10 @@ let gameMoves = [];
 let currentMoveIndex = 0;
 let moveButtons = [];
 let gameComments = {};
+let playbackTimer = null;
+let activeAnimationCleanup = null;
+
+const MOVE_ANIMATION_DURATION = 280;
 
 const PIECE_NAMES = {
     bR: "Torre preta",
@@ -67,6 +73,118 @@ function renderBoard(position) {
     }
 }
 
+function finishActiveAnimation() {
+    if (activeAnimationCleanup) {
+        activeAnimationCleanup();
+    }
+}
+
+function getMoveTransitions(move, isForward) {
+    const transitions = [{
+        from: isForward ? move.from : move.to,
+        to: isForward ? move.to : move.from
+    }];
+
+    if (move.flags.indexOf("k") !== -1) {
+        transitions.push(isForward
+            ? { from: `h${move.from[1]}`, to: `f${move.from[1]}` }
+            : { from: `f${move.from[1]}`, to: `h${move.from[1]}` });
+    } else if (move.flags.indexOf("q") !== -1) {
+        transitions.push(isForward
+            ? { from: `a${move.from[1]}`, to: `d${move.from[1]}` }
+            : { from: `d${move.from[1]}`, to: `a${move.from[1]}` });
+    }
+
+    return transitions;
+}
+
+function renderAnimatedBoard(position, transitions) {
+    const boardBounds = board.getBoundingClientRect();
+    const animatedPieces = [];
+
+    finishActiveAnimation();
+
+    for (let index = 0; index < transitions.length; index++) {
+        const sourceSquare = document.getElementById(transitions[index].from);
+        const sourcePiece = sourceSquare && sourceSquare.querySelector
+            ? sourceSquare.querySelector(".piece")
+            : null;
+
+        if (sourcePiece) {
+            const sourceBounds = sourcePiece.getBoundingClientRect();
+            const animatedPiece = sourcePiece.cloneNode(true);
+
+            animatedPiece.classList.add("animated-piece");
+            animatedPiece.style.left = `${sourceBounds.left - boardBounds.left}px`;
+            animatedPiece.style.top = `${sourceBounds.top - boardBounds.top}px`;
+            animatedPiece.style.width = `${sourceBounds.width}px`;
+            animatedPiece.style.height = `${sourceBounds.height}px`;
+            animatedPiece.dataset.destination = transitions[index].to;
+            animatedPieces.push(animatedPiece);
+        }
+    }
+
+    renderBoard(position);
+
+    if (animatedPieces.length === 0) {
+        return;
+    }
+
+    for (let index = 0; index < animatedPieces.length; index++) {
+        const animatedPiece = animatedPieces[index];
+        const destinationSquare = document.getElementById(animatedPiece.dataset.destination);
+        const destinationPiece = destinationSquare.querySelector(".piece");
+        const destinationBounds = destinationPiece.getBoundingClientRect();
+
+        destinationPiece.classList.add("animation-target");
+        board.appendChild(animatedPiece);
+        animatedPiece.dataset.translateX = String(
+            destinationBounds.left - boardBounds.left - parseFloat(animatedPiece.style.left)
+        );
+        animatedPiece.dataset.translateY = String(
+            destinationBounds.top - boardBounds.top - parseFloat(animatedPiece.style.top)
+        );
+    }
+
+    let animationTimer = null;
+    const cleanup = function () {
+        if (animationTimer !== null) {
+            window.clearTimeout(animationTimer);
+        }
+
+        for (let index = 0; index < animatedPieces.length; index++) {
+            const animatedPiece = animatedPieces[index];
+            const destinationSquare = document.getElementById(animatedPiece.dataset.destination);
+            const destinationPiece = destinationSquare
+                ? destinationSquare.querySelector(".piece")
+                : null;
+
+            if (destinationPiece) {
+                destinationPiece.classList.remove("animation-target");
+            }
+            if (animatedPiece.parentNode) {
+                animatedPiece.parentNode.removeChild(animatedPiece);
+            }
+        }
+
+        activeAnimationCleanup = null;
+    };
+
+    activeAnimationCleanup = cleanup;
+    const requestFrame = window.requestAnimationFrame || function (callback) {
+        window.setTimeout(callback, 16);
+    };
+
+    requestFrame(function () {
+        for (let index = 0; index < animatedPieces.length; index++) {
+            const animatedPiece = animatedPieces[index];
+
+            animatedPiece.style.transform = `translate(${animatedPiece.dataset.translateX}px, ${animatedPiece.dataset.translateY}px)`;
+        }
+        animationTimer = window.setTimeout(cleanup, MOVE_ANIMATION_DURATION);
+    });
+}
+
 function syncGamePanelHeight() {
     const viewportWidth = window.innerWidth || document.documentElement.clientWidth;
 
@@ -83,10 +201,56 @@ function updateNavigation() {
     previousMoveButton.disabled = isAtStart;
     nextMoveButton.disabled = isAtEnd;
     lastMoveButton.disabled = isAtEnd;
+    playbackToggle.disabled = gameMoves.length === 0;
     moveCounter.textContent = `${currentMoveIndex} / ${gameMoves.length}`;
 
     updateMoveSelection();
     commentText.textContent = gameComments[game.fen()] || "";
+}
+
+function updatePlaybackButton() {
+    const isPlaying = playbackTimer !== null;
+
+    playbackToggle.innerHTML = isPlaying
+        ? '<span aria-hidden="true">&#x23F8;</span> Pausar'
+        : '<span aria-hidden="true">&#x25B6;</span> Reproduzir';
+    playbackToggle.setAttribute("aria-label", isPlaying
+        ? "Pausar reprodução automática"
+        : "Iniciar reprodução automática");
+}
+
+function stopPlayback() {
+    if (playbackTimer !== null) {
+        window.clearInterval(playbackTimer);
+        playbackTimer = null;
+    }
+
+    updatePlaybackButton();
+}
+
+function startPlayback() {
+    if (gameMoves.length === 0) {
+        return;
+    }
+
+    if (currentMoveIndex === gameMoves.length) {
+        goToMove(0);
+    }
+
+    stopPlayback();
+    playbackTimer = window.setInterval(function () {
+        if (currentMoveIndex >= gameMoves.length) {
+            stopPlayback();
+            return;
+        }
+
+        goToMove(currentMoveIndex + 1);
+
+        if (currentMoveIndex === gameMoves.length) {
+            stopPlayback();
+        }
+    }, Number(playbackSpeed.value));
+    updatePlaybackButton();
 }
 
 function updateMoveSelection() {
@@ -116,6 +280,16 @@ function keepMoveVisible(moveButton) {
 
 function goToMove(targetIndex) {
     const nextIndex = Math.max(0, Math.min(targetIndex, gameMoves.length));
+    const isSingleStep = Math.abs(currentMoveIndex - nextIndex) === 1;
+    let animatedMove = null;
+    let isForward = false;
+
+    if (isSingleStep) {
+        isForward = nextIndex > currentMoveIndex;
+        animatedMove = gameMoves[isForward ? currentMoveIndex : currentMoveIndex - 1];
+    } else {
+        finishActiveAnimation();
+    }
 
     while (currentMoveIndex > nextIndex) {
         game.undo();
@@ -127,7 +301,11 @@ function goToMove(targetIndex) {
         currentMoveIndex++;
     }
 
-    renderBoard(game.board());
+    if (animatedMove) {
+        renderAnimatedBoard(game.board(), getMoveTransitions(animatedMove, isForward));
+    } else {
+        renderBoard(game.board());
+    }
     updateNavigation();
 }
 
@@ -161,6 +339,7 @@ function renderMoveList() {
                     `Lance ${index / 2 + 1} das ${colorName}: ${move.san}`
                 );
                 button.addEventListener("click", function () {
+                    stopPlayback();
                     goToMove(moveIndex + 1);
                 });
 
@@ -176,6 +355,8 @@ function renderMoveList() {
 }
 
 function loadGame(pgnText) {
+    stopPlayback();
+
     const loadedGame = new Chess();
     const loaded = loadedGame.load_pgn(pgnText);
 
@@ -306,24 +487,43 @@ gameFileInput.addEventListener("change", function () {
 });
 
 firstMoveButton.addEventListener("click", function () {
+    stopPlayback();
     goToMove(0);
 });
 
 previousMoveButton.addEventListener("click", function () {
+    stopPlayback();
     goToMove(currentMoveIndex - 1);
 });
 
 nextMoveButton.addEventListener("click", function () {
+    stopPlayback();
     goToMove(currentMoveIndex + 1);
 });
 
 lastMoveButton.addEventListener("click", function () {
+    stopPlayback();
     goToMove(gameMoves.length);
+});
+
+playbackToggle.addEventListener("click", function () {
+    if (playbackTimer === null) {
+        startPlayback();
+    } else {
+        stopPlayback();
+    }
+});
+
+playbackSpeed.addEventListener("change", function () {
+    if (playbackTimer !== null) {
+        startPlayback();
+    }
 });
 
 window.addEventListener("resize", syncGamePanelHeight);
 
 renderBoard(game.board());
 syncGamePanelHeight();
+updatePlaybackButton();
 updateNavigation();
 loadExampleGame();
