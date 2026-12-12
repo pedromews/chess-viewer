@@ -8,19 +8,25 @@ const moveList = document.getElementById("move-list");
 const commentText = document.getElementById("comment-text");
 const gameFileInput = document.getElementById("game-file");
 const fileStatus = document.getElementById("file-status");
-const selectedFile = document.getElementById("selected-file");
-const gamePanel = document.getElementById("game-panel");
 const playbackToggle = document.getElementById("playback-toggle");
 const playbackSpeed = document.getElementById("playback-speed");
+const textForm = document.getElementById("text-form");
+const textImportOverlay = document.getElementById("text-import-overlay");
+const openTextImport = document.getElementById("open-text-import");
+const cancelTextImport = document.getElementById("cancel-text-import");
+const gameText = document.getElementById("game-text");
+const textStatus = document.getElementById("text-status");
 
 const BOARD_SIZE = 8;
 let game = new Chess();
 let gameMoves = [];
 let currentMoveIndex = 0;
+let startMoveNumber = 1;
 let moveButtons = [];
 let gameComments = {};
 let playbackTimer = null;
 let activeAnimationCleanup = null;
+let fileRequest = 0;
 
 const MOVE_ANIMATION_DURATION = 280;
 
@@ -176,6 +182,10 @@ function renderAnimatedBoard(position, transitions) {
     };
 
     requestFrame(function () {
+        if (activeAnimationCleanup !== cleanup) {
+            return;
+        }
+
         for (let index = 0; index < animatedPieces.length; index++) {
             const animatedPiece = animatedPieces[index];
 
@@ -185,12 +195,8 @@ function renderAnimatedBoard(position, transitions) {
     });
 }
 
-function syncGamePanelHeight() {
-    const viewportWidth = window.innerWidth || document.documentElement.clientWidth;
-
-    gamePanel.style.height = viewportWidth <= 780
-        ? "auto"
-        : `${board.offsetWidth}px`;
+function resizeBoard() {
+    board.style.height = board.offsetWidth + "px";
 }
 
 function updateNavigation() {
@@ -206,6 +212,7 @@ function updateNavigation() {
 
     updateMoveSelection();
     commentText.textContent = gameComments[game.fen()] || "";
+    commentText.scrollTop = 0;
 }
 
 function updatePlaybackButton() {
@@ -301,9 +308,10 @@ function goToMove(targetIndex) {
         currentMoveIndex++;
     }
 
-    if (animatedMove) {
+    if (animatedMove && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {
         renderAnimatedBoard(game.board(), getMoveTransitions(animatedMove, isForward));
     } else {
+        finishActiveAnimation();
         renderBoard(game.board());
     }
     updateNavigation();
@@ -313,42 +321,41 @@ function renderMoveList() {
     moveList.textContent = "";
     moveButtons = [];
 
-    for (let index = 0; index < gameMoves.length; index += 2) {
-        const row = document.createElement("div");
-        const moveNumber = document.createElement("span");
-
-        row.classList.add("move-row");
-        moveNumber.classList.add("move-number");
-        moveNumber.textContent = `${index / 2 + 1}.`;
-        row.appendChild(moveNumber);
-
-        for (let offset = 0; offset < 2; offset++) {
-            const moveIndex = index + offset;
-            const move = gameMoves[moveIndex];
-
-            if (move) {
-                const button = document.createElement("button");
-                const colorName = offset === 0 ? "brancas" : "pretas";
-
-                button.classList.add("move-button");
-                button.type = "button";
-                button.textContent = move.san;
-                button.dataset.moveIndex = String(moveIndex + 1);
-                button.setAttribute(
-                    "aria-label",
-                    `Lance ${index / 2 + 1} das ${colorName}: ${move.san}`
-                );
-                button.addEventListener("click", function () {
-                    stopPlayback();
-                    goToMove(moveIndex + 1);
-                });
-
-                moveButtons.push(button);
-                row.appendChild(button);
+    let row;
+    let fullMoveNumber = startMoveNumber;
+    for (let index = 0; index < gameMoves.length; index++) {
+        const move = gameMoves[index];
+        if (index === 0 || move.color === "w") {
+            row = document.createElement("div");
+            const moveNumber = document.createElement("span");
+            row.className = "move-row";
+            moveNumber.className = "move-number";
+            moveNumber.textContent = fullMoveNumber + ".";
+            row.appendChild(moveNumber);
+            if (move.color === "b") {
+                row.appendChild(document.createElement("span"));
             }
+            moveList.appendChild(row);
         }
 
-        moveList.appendChild(row);
+        const button = document.createElement("button");
+        const colorName = move.color === "w" ? "brancas" : "pretas";
+        button.className = "move-button";
+        button.type = "button";
+        button.textContent = move.san;
+        button.dataset.moveIndex = String(index + 1);
+        button.setAttribute("aria-label",
+            "Lance " + fullMoveNumber + " das " + colorName + ": " + move.san);
+        button.addEventListener("click", function () {
+            stopPlayback();
+            goToMove(index + 1);
+        });
+        row.appendChild(button);
+        moveButtons.push(button);
+
+        if (move.color === "b") {
+            fullMoveNumber++;
+        }
     }
 
     updateMoveSelection();
@@ -357,13 +364,20 @@ function renderMoveList() {
 function loadGame(pgnText) {
     stopPlayback();
 
+    pgnText = pgnText.trim();
+    const headers = (pgnText.match(/^(?:\[[^\r\n]+\][ \t]*(?:\r?\n|$))+/) || [""])[0];
+    if (/^\[FEN\s+"/m.test(headers)) {
+        const tags = headers.replace(/^\[SetUp\s+"[^"]*"\][ \t]*(?:\r?\n|$)/gm, "");
+        pgnText = '[SetUp "1"]\n' + tags + "\n" + pgnText.slice(headers.length).trim();
+    }
     const loadedGame = new Chess();
-    const loaded = loadedGame.load_pgn(pgnText);
+    const loaded = pgnText.trim() && countGames(pgnText) <= 1 && loadedGame.load_pgn(pgnText);
 
     if (!loaded) {
         return false;
     }
 
+    finishActiveAnimation();
     const comments = loadedGame.get_comments();
 
     gameComments = {};
@@ -376,6 +390,7 @@ function loadGame(pgnText) {
         // Return to the initial position defined by the PGN, including custom FENs.
     }
 
+    startMoveNumber = Number(loadedGame.fen().split(" ")[5]);
     game = loadedGame;
     currentMoveIndex = 0;
     renderMoveList();
@@ -387,42 +402,22 @@ function loadGame(pgnText) {
 
 function showFileStatus(message, isError) {
     fileStatus.textContent = message;
+    fileStatus.removeAttribute("title");
     fileStatus.classList.toggle("error", isError);
 }
 
-function splitFileName(fileName) {
-    const splitThreshold = 40;
-    const endingLength = 15;
-
-    if (fileName.length <= splitThreshold) {
-        return { start: fileName, end: "" };
-    }
-
-    return {
-        start: fileName.slice(0, -endingLength),
-        end: fileName.slice(-endingLength)
-    };
-}
-
-function showSelectedFile(fileName) {
-    const fileNameParts = splitFileName(fileName);
-    const fileNameStart = document.createElement("span");
-
-    selectedFile.textContent = "";
-    fileNameStart.classList.add("selected-file-start");
-    fileNameStart.textContent = fileNameParts.start;
-    selectedFile.appendChild(fileNameStart);
-
-    if (fileNameParts.end) {
-        const fileNameEnd = document.createElement("span");
-
-        fileNameEnd.classList.add("selected-file-end");
-        fileNameEnd.textContent = fileNameParts.end;
-        selectedFile.appendChild(fileNameEnd);
-    }
-
-    selectedFile.title = fileName;
-    selectedFile.setAttribute("aria-label", `Arquivo selecionado: ${fileName}`);
+function showLoadedFile(fileName) {
+    showFileStatus("", false);
+    const endingLength = Math.min(8, fileName.length);
+    const start = document.createElement("span");
+    const end = document.createElement("span");
+    start.className = "file-status-start";
+    end.className = "file-status-end";
+    start.textContent = "Arquivo " + fileName.slice(0, -endingLength);
+    end.textContent = fileName.slice(-endingLength) + " carregado.";
+    fileStatus.appendChild(start);
+    fileStatus.appendChild(end);
+    fileStatus.title = fileStatus.textContent;
 }
 
 function showFileError(message, statusMessage) {
@@ -448,6 +443,82 @@ function loadExampleGame() {
     request.send();
 }
 
+function loadExampleGame() {
+    loadGame(document.getElementById("example-pgn").textContent.trim());
+    textStatus.textContent = "";
+    showFileStatus("Partida de exemplo carregada.", false);
+}
+
+function closeTextImport() {
+    textImportOverlay.hidden = true;
+    document.body.classList.remove("text-import-open");
+    openTextImport.focus();
+}
+
+openTextImport.addEventListener("click", function () {
+    textImportOverlay.hidden = false;
+    document.body.classList.add("text-import-open");
+    gameText.focus();
+});
+
+cancelTextImport.addEventListener("click", closeTextImport);
+
+textImportOverlay.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" || event.keyCode === 27) {
+        event.preventDefault();
+        closeTextImport();
+    } else if (event.key === "Tab" || event.keyCode === 9) {
+        const firstButton = textForm.querySelector("button");
+        if (event.shiftKey && document.activeElement === firstButton) {
+            event.preventDefault();
+            cancelTextImport.focus();
+        } else if (!event.shiftKey && document.activeElement === cancelTextImport) {
+            event.preventDefault();
+            firstButton.focus();
+        }
+    }
+});
+
+document.querySelector(".text-examples").addEventListener("click", function (event) {
+    const key = event.target.getAttribute("data-example");
+    if (key && Object.prototype.hasOwnProperty.call(textExamples, key)) {
+        gameText.value = textExamples[key];
+        textStatus.textContent = "";
+        gameText.focus();
+    }
+});
+
+textForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+
+    const pgn = gameText.value.trim();
+    if (!pgn) {
+        textStatus.textContent = "Cole os lances da partida.";
+        return;
+    }
+    if (countGames(pgn) > 1) {
+        textStatus.textContent = "Cole apenas uma partida.";
+        return;
+    }
+
+    if (!loadGame(pgn)) {
+        textStatus.textContent = "O texto não contém uma partida PGN válida.";
+        return;
+    }
+
+    fileRequest++;
+    gameFileInput.value = "";
+    textStatus.textContent = "";
+    showFileStatus("Partida de texto carregada.", false);
+    closeTextImport();
+});
+
+document.getElementById("load-example").addEventListener("click", function () {
+    fileRequest++;
+    gameFileInput.value = "";
+    loadExampleGame();
+});
+
 gameFileInput.addEventListener("change", function () {
     const file = gameFileInput.files[0];
 
@@ -455,11 +526,17 @@ gameFileInput.addEventListener("change", function () {
         return;
     }
 
-    showSelectedFile(file.name);
+    stopPlayback();
+    const request = ++fileRequest;
+    textStatus.textContent = "";
+    showFileStatus("Lendo arquivo…", false);
 
     const reader = new FileReader();
 
     reader.onload = function () {
+        if (request !== fileRequest) {
+            return;
+        }
         if (countGames(reader.result) > 1) {
             showFileError(
                 `${file.name}: o arquivo contém várias partidas. Selecione um arquivo com apenas uma partida.`,
@@ -467,7 +544,7 @@ gameFileInput.addEventListener("change", function () {
             );
             gameFileInput.value = "";
         } else if (loadGame(reader.result)) {
-            showFileStatus("Arquivo carregado.", false);
+            showLoadedFile(file.name);
         } else {
             showFileError(
                 `${file.name}: o arquivo não contém uma partida PGN válida. Verifique o conteúdo e tente novamente.`,
@@ -477,6 +554,9 @@ gameFileInput.addEventListener("change", function () {
         }
     };
     reader.onerror = function () {
+        if (request !== fileRequest) {
+            return;
+        }
         showFileError(
             `${file.name}: não foi possível ler este arquivo.`,
             "Não foi possível ler este arquivo."
@@ -520,10 +600,10 @@ playbackSpeed.addEventListener("change", function () {
     }
 });
 
-window.addEventListener("resize", syncGamePanelHeight);
+window.addEventListener("resize", resizeBoard);
 
 renderBoard(game.board());
-syncGamePanelHeight();
+resizeBoard();
 updatePlaybackButton();
 updateNavigation();
 loadExampleGame();
