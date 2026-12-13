@@ -11,7 +11,7 @@ A lightweight web-based chess game viewer developed as part of a university exte
 - Animate piece movement when moving forward or backward
 - Display move comments
 - Responsive interface
-- Run offline from the extracted folder
+- Run offline in browsers that can open local HTML and its companion files
 
 ## Technologies
 
@@ -34,7 +34,8 @@ and open `http://localhost:4173` on that device.
 ## Load a match
 
 Use **Escolher arquivo** for a `.pgn` or `.txt` file, or select **Colar partida**
-to open an editor for pasted moves. Give each file one PGN main line.
+to paste PGN or choose an annotated example. The editor closes when the game
+loads successfully. Give each file one PGN game. Playback follows its main line.
 Write comments in braces after the move they describe. Unannotated moves
 have an empty comment area.
 
@@ -51,13 +52,25 @@ move on move 12.
 12... e5 {As pretas avançam o peão.} 13. e4 *
 ```
 
-Use **Reproduzir** and **Velocidade** to play the moves automatically.
+Use **Reproduzir** and **Velocidade** to play the moves automatically at
+0.5×, 1×, 1.5×, or 2× speed.
 Manual navigation and changing matches stop playback. Use **Ver exemplo**
 to return to the demo.
 
+## Older devices
+
+The viewer uses vanilla HTML, CSS, and JavaScript, with a bundled chess
+parser and local artwork. It loads without a build step, CDN, or external
+fonts. The browser needs ES2015 JavaScript and the File API for local file
+imports. Offline playback is tested in desktop Chrome at desktop and phone
+viewport widths. Compatibility and performance on older physical devices
+still need device testing.
+
 ## Acknowledgements
 
-The wood background is from the [LoBoGames project website](https://www.inf.ufrgs.br/lobogames/).
+Chess Viewer is inspired by the [LoBoGames project](https://www.inf.ufrgs.br/lobogames/).
+We aim to integrate the viewer into LoBoGames in the future. The wood
+texture comes from the project's website.
 
 Chess piece SVGs are from the Cburnett chess piece set by Colin M. L. Burnett,
 obtained from the Lichess project.

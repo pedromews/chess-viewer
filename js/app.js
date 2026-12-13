@@ -23,6 +23,7 @@ let gameMoves = [];
 let currentMoveIndex = 0;
 let startMoveNumber = 1;
 let moveButtons = [];
+let selectedMoveButton = null;
 let gameComments = {};
 let playbackTimer = null;
 let activeAnimationCleanup = null;
@@ -45,14 +46,12 @@ const PIECE_NAMES = {
     wP: "Peão branco"
 };
 
-function renderBoard(position) {
-    board.textContent = "";
-
+function createBoardSquares() {
+    const squares = document.createDocumentFragment();
     for (let row = 0; row < BOARD_SIZE; row++) {
         for (let column = 0; column < BOARD_SIZE; column++) {
             const square = document.createElement("div");
             const isLightSquare = (row + column) % 2 === 0;
-            const piece = position[row][column];
             const squareName = String.fromCharCode(97 + column) + (8 - row);
 
             square.classList.add(
@@ -61,20 +60,39 @@ function renderBoard(position) {
             );
             square.id = squareName;
             square.dataset.square = squareName;
+            squares.appendChild(square);
+        }
+    }
+    board.appendChild(squares);
+}
 
-            if (piece) {
-                const pieceImage = document.createElement("img");
-                const pieceCode = piece.color + piece.type.toUpperCase();
-
-                pieceImage.classList.add("piece");
-                pieceImage.src = `assets/pieces/cburnett/${pieceCode}.svg`;
-                pieceImage.alt = PIECE_NAMES[pieceCode];
-                pieceImage.draggable = false;
-
-                square.appendChild(pieceImage);
+function renderBoard(position) {
+    for (let row = 0; row < BOARD_SIZE; row++) {
+        for (let column = 0; column < BOARD_SIZE; column++) {
+            const square = board.children[row * BOARD_SIZE + column];
+            const piece = position[row][column];
+            const image = square.firstElementChild;
+            if (!piece) {
+                if (image) {
+                    square.removeChild(image);
+                }
+                continue;
             }
 
-            board.appendChild(square);
+            const pieceCode = piece.color + piece.type.toUpperCase();
+            const source = `assets/pieces/cburnett/${pieceCode}.svg`;
+            if (image && image.getAttribute("src") === source) {
+                continue;
+            }
+
+            const pieceImage = image || document.createElement("img");
+            pieceImage.className = "piece";
+            pieceImage.src = source;
+            pieceImage.alt = PIECE_NAMES[pieceCode];
+            pieceImage.draggable = false;
+            if (!image) {
+                square.appendChild(pieceImage);
+            }
         }
     }
 }
@@ -261,16 +279,20 @@ function startPlayback() {
 }
 
 function updateMoveSelection() {
-    for (let index = 0; index < moveButtons.length; index++) {
-        const moveIndex = Number(moveButtons[index].dataset.moveIndex);
-        const isCurrent = moveIndex === currentMoveIndex;
-
-        moveButtons[index].classList.toggle("current", isCurrent);
-        moveButtons[index].setAttribute("aria-current", isCurrent ? "step" : "false");
-
-        if (isCurrent) {
-            keepMoveVisible(moveButtons[index]);
+    const button = moveButtons[currentMoveIndex - 1] || null;
+    if (button !== selectedMoveButton) {
+        if (selectedMoveButton) {
+            selectedMoveButton.classList.remove("current");
+            selectedMoveButton.setAttribute("aria-current", "false");
         }
+        if (button) {
+            button.classList.add("current");
+            button.setAttribute("aria-current", "step");
+        }
+        selectedMoveButton = button;
+    }
+    if (button) {
+        keepMoveVisible(button);
     }
 }
 
@@ -343,7 +365,7 @@ function renderMoveList() {
         button.className = "move-button";
         button.type = "button";
         button.textContent = move.san;
-        button.dataset.moveIndex = String(index + 1);
+        button.setAttribute("aria-current", "false");
         button.setAttribute("aria-label",
             "Lance " + fullMoveNumber + " das " + colorName + ": " + move.san);
         button.addEventListener("click", function () {
@@ -429,18 +451,6 @@ function countGames(pgnText) {
     const eventHeaders = pgnText.match(/^\s*\[Event\s+"/gm);
 
     return eventHeaders ? eventHeaders.length : 0;
-}
-
-function loadExampleGame() {
-    const request = new XMLHttpRequest();
-
-    request.open("GET", "examples/example-match.pgn");
-    request.onload = function () {
-        if (request.status >= 200 && request.status < 300) {
-            loadGame(request.responseText);
-        }
-    };
-    request.send();
 }
 
 function loadExampleGame() {
@@ -602,8 +612,7 @@ playbackSpeed.addEventListener("change", function () {
 
 window.addEventListener("resize", resizeBoard);
 
-renderBoard(game.board());
+createBoardSquares();
 resizeBoard();
 updatePlaybackButton();
-updateNavigation();
 loadExampleGame();
